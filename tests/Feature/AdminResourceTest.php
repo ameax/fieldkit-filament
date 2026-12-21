@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Ameax\FieldkitCore\Models\FieldKitDefinition;
 use Ameax\FieldkitCore\Models\FieldKitForm;
 use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\CreateFieldKitDefinition;
+use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\EditFieldKitDefinition;
 use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\ListFieldKitDefinitions;
 use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\CreateFieldKitForm;
 use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\EditFieldKitForm;
@@ -160,6 +161,27 @@ it('stores external mappings and conditions of a new definition', function () {
         ->and(array_values($definition->conditions))->toBe([
             ['field_type' => 'native', 'field_key' => 'customer_type', 'operator' => 'not_equals', 'expected_values' => 'private'],
         ]);
+});
+
+it('saves a definition with single-value and list conditions on the edit page', function () {
+    $definition = FieldKitDefinition::factory()->create([
+        'key' => 'vat_id',
+        'type' => 'text',
+        'conditions' => [
+            ['field_type' => 'native', 'field_key' => 'customer_type', 'operator' => 'not_equals', 'expected_values' => 'private'],
+            ['field_type' => 'native', 'field_key' => 'country', 'operator' => 'in', 'expected_values' => 'DE,AT'],
+        ],
+    ]);
+
+    Livewire::test(EditFieldKitDefinition::class, ['record' => $definition->getRouteKey()])
+        ->fillForm(['label' => 'VAT ID'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $definition->refresh();
+
+    expect($definition->label)->toBe('VAT ID')
+        ->and(array_map(fn (array $c) => $c['expected_values'], array_values($definition->conditions)))->toBe(['private', 'DE,AT']);
 });
 
 it('can filter definitions by form', function () {

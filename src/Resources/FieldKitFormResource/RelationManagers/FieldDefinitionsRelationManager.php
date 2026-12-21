@@ -334,6 +334,13 @@ class FieldDefinitionsRelationManager extends RelationManager
                                                     ->label(__('fieldkit-filament::resources.definitions.fields.expected_values.label_plural'))
                                                     ->helperText(__('fieldkit-filament::resources.definitions.fields.expected_values.helper_plural'))
                                                     ->separator(',')
+                                                    // Shares the state path with the single-value input above, so only
+                                                    // split the stored string into tags for the list operators.
+                                                    ->afterStateHydrated(function (TagsInput $component, Get $get): void {
+                                                        if (in_array($get('operator'), ['in', 'not_in'], true)) {
+                                                            $component->hydrateTags();
+                                                        }
+                                                    })
                                                     ->visible(fn (Get $get) => in_array($get('operator'), ['in', 'not_in'])),
                                             ])
                                             ->columns(2)
