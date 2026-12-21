@@ -132,6 +132,36 @@ it('can create fieldkit definition', function () {
     ]);
 });
 
+it('stores external mappings and conditions of a new definition', function () {
+    $form = FieldKitForm::factory()->create();
+
+    Livewire::test(CreateFieldKitDefinition::class)
+        ->fillForm([
+            'fieldkit_form_id' => $form->id,
+            'key' => 'vat_id',
+            'type' => 'text',
+            'label' => 'VAT ID',
+            'mappings' => [
+                ['adapter' => 'ameax_column', 'target' => 'customer.vat_id', 'transformations' => ['de' => 'DE']],
+            ],
+            'conditions' => [
+                ['field_type' => 'native', 'field_key' => 'customer_type', 'operator' => 'not_equals', 'expected_values' => 'private'],
+            ],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $definition = FieldKitDefinition::query()->where('key', 'vat_id')->sole();
+
+    // Same shape as the form relation manager writes and host apps read.
+    expect(array_values($definition->mappings))->toBe([
+        ['adapter' => 'ameax_column', 'target' => 'customer.vat_id', 'transformations' => ['de' => 'DE']],
+    ])
+        ->and(array_values($definition->conditions))->toBe([
+            ['field_type' => 'native', 'field_key' => 'customer_type', 'operator' => 'not_equals', 'expected_values' => 'private'],
+        ]);
+});
+
 it('can filter definitions by form', function () {
     $form1 = FieldKitForm::factory()->create(['name' => 'Form 1']);
     $form2 = FieldKitForm::factory()->create(['name' => 'Form 2']);

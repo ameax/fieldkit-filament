@@ -249,15 +249,15 @@ class FieldKitDefinitionResource extends Resource
                             ->schema([
                                 Section::make(__('fieldkit-filament::resources.definitions.sections.system_integrations'))
                                     ->schema([
-                                        Repeater::make('external_mappings')
-                                            ->label(__('fieldkit-filament::resources.definitions.fields.external_mappings.label'))
+                                        Repeater::make('mappings')
+                                            ->label(__('fieldkit-filament::resources.definitions.fields.mappings.label'))
                                             ->schema([
-                                                Select::make('adapter_type')
-                                                    ->label(__('fieldkit-filament::resources.definitions.fields.adapter_type.label'))
+                                                Select::make('adapter')
+                                                    ->label(__('fieldkit-filament::resources.definitions.fields.adapter.label'))
                                                     ->options([
-                                                        'ameax_column' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.ameax_column'),
-                                                        'mailchimp_api' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.mailchimp_api'),
-                                                        'custom_webhook' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.custom_webhook'),
+                                                        'ameax_column' => __('fieldkit-filament::resources.definitions.fields.adapter.options.ameax_column'),
+                                                        'mailchimp_api' => __('fieldkit-filament::resources.definitions.fields.adapter.options.mailchimp_api'),
+                                                        'custom_webhook' => __('fieldkit-filament::resources.definitions.fields.adapter.options.custom_webhook'),
                                                     ])
                                                     ->required(),
 
@@ -267,11 +267,11 @@ class FieldKitDefinitionResource extends Resource
                                                     ->placeholder(__('fieldkit-filament::resources.definitions.fields.target.placeholder'))
                                                     ->helperText(__('fieldkit-filament::resources.definitions.fields.target.helper')),
 
-                                                KeyValue::make('config')
-                                                    ->label(__('fieldkit-filament::resources.definitions.fields.config.label'))
-                                                    ->keyLabel(__('fieldkit-filament::resources.definitions.fields.config.key_label'))
-                                                    ->valueLabel(__('fieldkit-filament::resources.definitions.fields.config.value_label'))
-                                                    ->helperText(__('fieldkit-filament::resources.definitions.fields.config.helper')),
+                                                KeyValue::make('transformations')
+                                                    ->label(__('fieldkit-filament::resources.definitions.fields.transformations.label'))
+                                                    ->keyLabel(__('fieldkit-filament::resources.definitions.fields.transformations.key_label'))
+                                                    ->valueLabel(__('fieldkit-filament::resources.definitions.fields.transformations.value_label'))
+                                                    ->helperText(__('fieldkit-filament::resources.definitions.fields.transformations.helper')),
                                             ])
                                             ->columns(1)
                                             ->defaultItems(0)
