@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ameax\FieldkitFilament\Resources\FieldKitFormResource\RelationManagers;
 
+use Ameax\FieldkitCore\Enums\ValidationPatternEnum;
 use Ameax\FieldkitCore\FieldKitInputRegistry;
 use Ameax\FieldkitFilament\Helpers\ArrayHelper;
 use Filament\Actions\BulkActionGroup;
@@ -154,7 +155,7 @@ class FieldDefinitionsRelationManager extends RelationManager
                                         Select::make('validation_pattern')
                                             ->label(__('fieldkit-filament::resources.definitions.fields.validation_pattern.label'))
                                             ->placeholder(__('fieldkit-filament::resources.definitions.fields.validation_pattern.placeholder'))
-                                            ->options(\Ameax\FieldkitCore\Enums\ValidationPatternEnum::options()),
+                                            ->options(ValidationPatternEnum::options()),
 
                                         TagsInput::make('validation_rules')
                                             ->label(__('fieldkit-filament::resources.definitions.fields.validation_rules.label'))
@@ -333,6 +334,13 @@ class FieldDefinitionsRelationManager extends RelationManager
                                                     ->label(__('fieldkit-filament::resources.definitions.fields.expected_values.label_plural'))
                                                     ->helperText(__('fieldkit-filament::resources.definitions.fields.expected_values.helper_plural'))
                                                     ->separator(',')
+                                                    // Shares the state path with the single-value input above, so only
+                                                    // split the stored string into tags for the list operators.
+                                                    ->afterStateHydrated(function (TagsInput $component, Get $get): void {
+                                                        if (in_array($get('operator'), ['in', 'not_in'], true)) {
+                                                            $component->hydrateTags();
+                                                        }
+                                                    })
                                                     ->visible(fn (Get $get) => in_array($get('operator'), ['in', 'not_in'])),
                                             ])
                                             ->columns(2)

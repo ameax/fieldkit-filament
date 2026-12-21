@@ -2,9 +2,35 @@
 
 namespace Ameax\FieldkitFilament\Tests;
 
+use Ameax\FieldkitCore\DefinitionSources\ConfigDefinitionSource;
+use Ameax\FieldkitCore\DefinitionSources\DatabaseDefinitionSource;
+use Ameax\FieldkitCore\DefinitionSources\JsonDefinitionSource;
+use Ameax\FieldkitCore\FieldkitCoreServiceProvider;
+use Ameax\FieldkitCore\Inputs\FieldKitCheckboxInput;
+use Ameax\FieldkitCore\Inputs\FieldKitEmailInput;
+use Ameax\FieldkitCore\Inputs\FieldKitNumberInput;
+use Ameax\FieldkitCore\Inputs\FieldKitRadioInput;
+use Ameax\FieldkitCore\Inputs\FieldKitSelectInput;
+use Ameax\FieldkitCore\Inputs\FieldKitTextareaInput;
+use Ameax\FieldkitCore\Inputs\FieldKitTextInput;
 use Ameax\FieldkitFilament\FieldkitFilamentServiceProvider;
+use Ameax\FieldkitFilament\Tests\Fixtures\TestPanelProvider;
+use Ameax\FieldkitFilament\Tests\Fixtures\User;
+use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
+use BladeUI\Icons\BladeIconsServiceProvider;
+use Filament\Actions\ActionsServiceProvider;
+use Filament\FilamentServiceProvider;
+use Filament\Forms\FormsServiceProvider;
+use Filament\Infolists\InfolistsServiceProvider;
+use Filament\Notifications\NotificationsServiceProvider;
+use Filament\Schemas\SchemasServiceProvider;
+use Filament\Support\SupportServiceProvider;
+use Filament\Tables\TablesServiceProvider;
+use Filament\Widgets\WidgetsServiceProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;
 
 class TestCase extends Orchestra
 {
@@ -20,17 +46,30 @@ class TestCase extends Orchestra
     protected function getPackageProviders($app)
     {
         return [
-            \Livewire\LivewireServiceProvider::class,
-            \Filament\FilamentServiceProvider::class,
-            \Filament\Forms\FormsServiceProvider::class,
-            \Filament\Tables\TablesServiceProvider::class,
-            \Ameax\FieldkitCore\FieldkitCoreServiceProvider::class,
+            BladeIconsServiceProvider::class,
+            BladeHeroiconsServiceProvider::class,
+            BladeCaptureDirectiveServiceProvider::class,
+            LivewireServiceProvider::class,
+            SupportServiceProvider::class,
+            ActionsServiceProvider::class,
+            SchemasServiceProvider::class,
+            FormsServiceProvider::class,
+            InfolistsServiceProvider::class,
+            NotificationsServiceProvider::class,
+            TablesServiceProvider::class,
+            WidgetsServiceProvider::class,
+            FilamentServiceProvider::class,
+            FieldkitCoreServiceProvider::class,
             FieldkitFilamentServiceProvider::class,
+            TestPanelProvider::class,
         ];
     }
 
     public function getEnvironmentSetUp($app)
     {
+        config()->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
+        config()->set('auth.providers.users.model', User::class);
+
         config()->set('database.default', 'testing');
         config()->set('database.connections.testing', [
             'driver' => 'sqlite',
@@ -43,31 +82,38 @@ class TestCase extends Orchestra
 
         // FieldKit configuration for testing
         config()->set('fieldkit.input_types', [
-            'text' => \Ameax\FieldkitCore\Inputs\FieldKitTextInput::class,
-            'email' => \Ameax\FieldkitCore\Inputs\FieldKitEmailInput::class,
-            'number' => \Ameax\FieldkitCore\Inputs\FieldKitNumberInput::class,
-            'textarea' => \Ameax\FieldkitCore\Inputs\FieldKitTextareaInput::class,
-            'checkbox' => \Ameax\FieldkitCore\Inputs\FieldKitCheckboxInput::class,
-            'select' => \Ameax\FieldkitCore\Inputs\FieldKitSelectInput::class,
-            'radio' => \Ameax\FieldkitCore\Inputs\FieldKitRadioInput::class,
+            'text' => FieldKitTextInput::class,
+            'email' => FieldKitEmailInput::class,
+            'number' => FieldKitNumberInput::class,
+            'textarea' => FieldKitTextareaInput::class,
+            'checkbox' => FieldKitCheckboxInput::class,
+            'select' => FieldKitSelectInput::class,
+            'radio' => FieldKitRadioInput::class,
         ]);
 
         config()->set('fieldkit.definition_sources', [
-            'config' => ['priority' => 200],
-            'database' => ['priority' => 100],
+            'config' => [
+                'class' => ConfigDefinitionSource::class,
+                'priority' => 200,
+            ],
+            'database' => [
+                'class' => DatabaseDefinitionSource::class,
+                'priority' => 100,
+            ],
             'json' => [
+                'class' => JsonDefinitionSource::class,
                 'priority' => 50,
                 'path' => storage_path('fieldkit'),
             ],
         ]);
 
         config()->set('fieldkit.handlers', []);
+    }
 
-        $this->loadMigrationsFrom(__DIR__.'/../../../fieldkit-core/database/migrations');
-
-        // Load main app migrations for User model if needed
-        if (file_exists(__DIR__.'/../../../../database/migrations')) {
-            $this->loadMigrationsFrom(__DIR__.'/../../../../database/migrations');
-        }
+    protected function defineDatabaseMigrations()
+    {
+        $this->loadLaravelMigrations();
+        $this->loadMigrationsFrom(dirname((new \ReflectionClass(FieldkitCoreServiceProvider::class))->getFileName(), 2).'/database/migrations');
+        $this->loadMigrationsFrom(__DIR__.'/database/migrations');
     }
 }

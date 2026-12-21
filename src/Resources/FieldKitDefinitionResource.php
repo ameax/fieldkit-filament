@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Ameax\FieldkitFilament\Resources;
 
+use Ameax\FieldkitCore\Enums\ValidationPatternEnum;
 use Ameax\FieldkitCore\FieldKitInputRegistry;
 use Ameax\FieldkitCore\Models\FieldKitDefinition;
+use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\CreateFieldKitDefinition;
+use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\EditFieldKitDefinition;
+use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\ListFieldKitDefinitions;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -52,6 +56,17 @@ class FieldKitDefinitionResource extends Resource
         return __('fieldkit-filament::resources.definitions.plural_label');
     }
 
+    /**
+     * fieldkit-core does not track submissions, so only a host model that
+     * implements hasSubmittedData() can lock the type of a field in use.
+     */
+    protected static function hasSubmittedData(?FieldKitDefinition $record): bool
+    {
+        return $record !== null
+            && method_exists($record, 'hasSubmittedData')
+            && $record->hasSubmittedData();
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -69,7 +84,7 @@ class FieldKitDefinitionResource extends Resource
                                             ->searchable()
                                             ->preload(),
 
-                                        TextInput::make('field_key')
+                                        TextInput::make('key')
                                             ->autofocus()
                                             ->label(__('fieldkit-filament::resources.definitions.fields.field_key.label'))
                                             ->required()
@@ -85,10 +100,8 @@ class FieldKitDefinitionResource extends Resource
                                             ->label(__('fieldkit-filament::resources.definitions.fields.type.label'))
                                             ->options(fn () => app(FieldKitInputRegistry::class)->getOptionsForAdmin())
                                             ->required()
-                                            /** @phpstan-ignore-next-line method.notFound */
-                                            ->disabled(fn (?FieldKitDefinition $record) => $record && $record->hasSubmittedData())
-                                            /** @phpstan-ignore-next-line method.notFound */
-                                            ->helperText(fn (?FieldKitDefinition $record) => $record && $record->hasSubmittedData()
+                                            ->disabled(fn (?FieldKitDefinition $record) => static::hasSubmittedData($record))
+                                            ->helperText(fn (?FieldKitDefinition $record) => static::hasSubmittedData($record)
                                                     ? __('fieldkit-filament::resources.definitions.fields.type.helper_disabled')
                                                     : __('fieldkit-filament::resources.definitions.fields.type.helper')
                                             ),
@@ -135,7 +148,7 @@ class FieldKitDefinitionResource extends Resource
                                         Select::make('validation_pattern')
                                             ->label(__('fieldkit-filament::resources.definitions.fields.validation_pattern.label'))
                                             ->placeholder(__('fieldkit-filament::resources.definitions.fields.validation_pattern.placeholder'))
-                                            ->options(\Ameax\FieldkitCore\Enums\ValidationPatternEnum::options()),
+                                            ->options(ValidationPatternEnum::options()),
 
                                         TagsInput::make('validation_rules')
                                             ->label(__('fieldkit-filament::resources.definitions.fields.validation_rules.label'))
@@ -236,15 +249,15 @@ class FieldKitDefinitionResource extends Resource
                             ->schema([
                                 Section::make(__('fieldkit-filament::resources.definitions.sections.system_integrations'))
                                     ->schema([
-                                        Repeater::make('external_mappings')
-                                            ->label(__('fieldkit-filament::resources.definitions.fields.external_mappings.label'))
+                                        Repeater::make('mappings')
+                                            ->label(__('fieldkit-filament::resources.definitions.fields.mappings.label'))
                                             ->schema([
-                                                Select::make('adapter_type')
-                                                    ->label(__('fieldkit-filament::resources.definitions.fields.adapter_type.label'))
+                                                Select::make('adapter')
+                                                    ->label(__('fieldkit-filament::resources.definitions.fields.adapter.label'))
                                                     ->options([
-                                                        'ameax_column' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.ameax_column'),
-                                                        'mailchimp_api' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.mailchimp_api'),
-                                                        'custom_webhook' => __('fieldkit-filament::resources.definitions.fields.adapter_type.options.custom_webhook'),
+                                                        'ameax_column' => __('fieldkit-filament::resources.definitions.fields.adapter.options.ameax_column'),
+                                                        'mailchimp_api' => __('fieldkit-filament::resources.definitions.fields.adapter.options.mailchimp_api'),
+                                                        'custom_webhook' => __('fieldkit-filament::resources.definitions.fields.adapter.options.custom_webhook'),
                                                     ])
                                                     ->required(),
 
@@ -254,11 +267,11 @@ class FieldKitDefinitionResource extends Resource
                                                     ->placeholder(__('fieldkit-filament::resources.definitions.fields.target.placeholder'))
                                                     ->helperText(__('fieldkit-filament::resources.definitions.fields.target.helper')),
 
-                                                KeyValue::make('config')
-                                                    ->label(__('fieldkit-filament::resources.definitions.fields.config.label'))
-                                                    ->keyLabel(__('fieldkit-filament::resources.definitions.fields.config.key_label'))
-                                                    ->valueLabel(__('fieldkit-filament::resources.definitions.fields.config.value_label'))
-                                                    ->helperText(__('fieldkit-filament::resources.definitions.fields.config.helper')),
+                                                KeyValue::make('transformations')
+                                                    ->label(__('fieldkit-filament::resources.definitions.fields.transformations.label'))
+                                                    ->keyLabel(__('fieldkit-filament::resources.definitions.fields.transformations.key_label'))
+                                                    ->valueLabel(__('fieldkit-filament::resources.definitions.fields.transformations.value_label'))
+                                                    ->helperText(__('fieldkit-filament::resources.definitions.fields.transformations.helper')),
                                             ])
                                             ->columns(1)
                                             ->defaultItems(0)
@@ -308,6 +321,13 @@ class FieldKitDefinitionResource extends Resource
                                                     ->label(__('fieldkit-filament::resources.definitions.fields.expected_values.label_plural'))
                                                     ->helperText(__('fieldkit-filament::resources.definitions.fields.expected_values.helper_plural'))
                                                     ->separator(',')
+                                                    // Shares the state path with the single-value input above, so only
+                                                    // split the stored string into tags for the list operators.
+                                                    ->afterStateHydrated(function (TagsInput $component, Get $get): void {
+                                                        if (in_array($get('operator'), ['in', 'not_in'], true)) {
+                                                            $component->hydrateTags();
+                                                        }
+                                                    })
                                                     ->visible(fn (Get $get) => in_array($get('operator'), ['in', 'not_in'])),
                                             ])
                                             ->columns(2)
@@ -331,7 +351,7 @@ class FieldKitDefinitionResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('field_key')
+                TextColumn::make('key')
                     ->label(__('fieldkit-filament::resources.definitions.fields.field_key.label'))
                     ->searchable()
                     ->sortable(),
@@ -414,9 +434,9 @@ class FieldKitDefinitionResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\ListFieldKitDefinitions::route('/'),
-            'create' => \Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\CreateFieldKitDefinition::route('/create'),
-            'edit' => \Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\EditFieldKitDefinition::route('/{record}/edit'),
+            'index' => ListFieldKitDefinitions::route('/'),
+            'create' => CreateFieldKitDefinition::route('/create'),
+            'edit' => EditFieldKitDefinition::route('/{record}/edit'),
         ];
     }
 }
