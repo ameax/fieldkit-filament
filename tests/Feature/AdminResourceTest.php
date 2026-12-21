@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 use Ameax\FieldkitCore\Models\FieldKitDefinition;
 use Ameax\FieldkitCore\Models\FieldKitForm;
+use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\CreateFieldKitDefinition;
 use Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\ListFieldKitDefinitions;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\CreateFieldKitForm;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\EditFieldKitForm;
 use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\ListFieldKitForms;
+use Ameax\FieldkitFilament\Tests\Fixtures\User;
 use Filament\Facades\Filament;
+use Livewire\Livewire;
 
 beforeEach(function () {
-    $this->actingAs(\App\Models\User::factory()->create());
+    $this->actingAs(User::factory()->create());
     Filament::setCurrentPanel('app');
 });
 
@@ -26,7 +31,7 @@ it('can list fieldkit forms', function () {
         'is_active' => false,
     ]);
 
-    \Livewire\Livewire::test(ListFieldKitForms::class)
+    Livewire::test(ListFieldKitForms::class)
         ->assertCanSeeTableRecords([$form1, $form2])
         ->assertTableColumnExists('purpose_token')
         ->assertTableColumnExists('name')
@@ -34,7 +39,7 @@ it('can list fieldkit forms', function () {
 });
 
 it('can create fieldkit form', function () {
-    \Livewire\Livewire::test(\Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\CreateFieldKitForm::class)
+    Livewire::test(CreateFieldKitForm::class)
         ->fillForm([
             'purpose_token' => 'test_form',
             'name' => 'Test Form',
@@ -58,7 +63,7 @@ it('can edit fieldkit form', function () {
         'name' => 'Original Name',
     ]);
 
-    \Livewire\Livewire::test(\Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\EditFieldKitForm::class, [
+    Livewire::test(EditFieldKitForm::class, [
         'record' => $form->getRouteKey(),
     ])
         ->fillForm([
@@ -79,7 +84,7 @@ it('can list fieldkit definitions', function () {
 
     $definition1 = FieldKitDefinition::factory()->create([
         'fieldkit_form_id' => $form->id,
-        'field_key' => 'email',
+        'key' => 'email',
         'type' => 'email',
         'label' => 'Email Address',
         'is_active' => true,
@@ -87,15 +92,15 @@ it('can list fieldkit definitions', function () {
 
     $definition2 = FieldKitDefinition::factory()->create([
         'fieldkit_form_id' => $form->id,
-        'field_key' => 'phone',
+        'key' => 'phone',
         'type' => 'text',
         'label' => 'Phone Number',
         'is_active' => false,
     ]);
 
-    \Livewire\Livewire::test(ListFieldKitDefinitions::class)
+    Livewire::test(ListFieldKitDefinitions::class)
         ->assertCanSeeTableRecords([$definition1, $definition2])
-        ->assertTableColumnExists('field_key')
+        ->assertTableColumnExists('key')
         ->assertTableColumnExists('type')
         ->assertTableColumnExists('label')
         ->assertTableColumnExists('is_active');
@@ -104,10 +109,10 @@ it('can list fieldkit definitions', function () {
 it('can create fieldkit definition', function () {
     $form = FieldKitForm::factory()->create();
 
-    \Livewire\Livewire::test(\Ameax\FieldkitFilament\Resources\FieldKitDefinitionResource\Pages\CreateFieldKitDefinition::class)
+    Livewire::test(CreateFieldKitDefinition::class)
         ->fillForm([
             'fieldkit_form_id' => $form->id,
-            'field_key' => 'test_field',
+            'key' => 'test_field',
             'type' => 'text',
             'label' => 'Test Field',
             'is_required' => true,
@@ -119,7 +124,7 @@ it('can create fieldkit definition', function () {
 
     $this->assertDatabaseHas('fieldkit_definitions', [
         'fieldkit_form_id' => $form->id,
-        'field_key' => 'test_field',
+        'key' => 'test_field',
         'type' => 'text',
         'label' => 'Test Field',
         'is_required' => true,
@@ -133,15 +138,15 @@ it('can filter definitions by form', function () {
 
     $definition1 = FieldKitDefinition::factory()->create([
         'fieldkit_form_id' => $form1->id,
-        'field_key' => 'field1',
+        'key' => 'field1',
     ]);
 
     $definition2 = FieldKitDefinition::factory()->create([
         'fieldkit_form_id' => $form2->id,
-        'field_key' => 'field2',
+        'key' => 'field2',
     ]);
 
-    \Livewire\Livewire::test(ListFieldKitDefinitions::class)
+    Livewire::test(ListFieldKitDefinitions::class)
         ->filterTable('fieldkit_form_id', $form1->id)
         ->assertCanSeeTableRecords([$definition1])
         ->assertCanNotSeeTableRecords([$definition2]);
@@ -160,7 +165,7 @@ it('can filter definitions by type', function () {
         'type' => 'email',
     ]);
 
-    \Livewire\Livewire::test(ListFieldKitDefinitions::class)
+    Livewire::test(ListFieldKitDefinitions::class)
         ->filterTable('type', 'text')
         ->assertCanSeeTableRecords([$textDefinition])
         ->assertCanNotSeeTableRecords([$emailDefinition]);
