@@ -10,6 +10,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 
 class FieldKitFilamentAdapter implements FieldKitAdapterInterface
 {
@@ -70,7 +71,7 @@ class FieldKitFilamentAdapter implements FieldKitAdapterInterface
 
             // Add conditional visibility if this field has conditions
             if (! empty($config['conditions'])) {
-                $component->visible(function (\Filament\Schemas\Components\Utilities\Get $get) use ($config) {
+                $component->visible(function (Get $get) use ($config) {
                     return $this->evaluateConditions($config['conditions'], $get);
                 });
             }
@@ -110,7 +111,7 @@ class FieldKitFilamentAdapter implements FieldKitAdapterInterface
     /**
      * Evaluate conditions for field visibility (mirrors FieldKitDefinition::shouldDisplay)
      */
-    protected function evaluateConditions(array $conditions, \Filament\Schemas\Components\Utilities\Get $get): bool
+    protected function evaluateConditions(array $conditions, Get $get): bool
     {
         if (empty($conditions)) {
             return true;
@@ -125,13 +126,13 @@ class FieldKitFilamentAdapter implements FieldKitAdapterInterface
             // Get value from form
             $actualValue = $get($fieldKey);
 
-            // Dependent field not present
+            // Dependent field not present: only negative operators are met
             if ($actualValue === null) {
-                return match ($operator) {
-                    'in', 'equals' => false,
-                    'not equals' => false,
-                    default => true,
-                };
+                if (in_array($operator, ['in', 'equals'], true)) {
+                    return false;
+                }
+
+                continue;
             }
 
             // Value normalization (bool → string)
@@ -139,38 +140,22 @@ class FieldKitFilamentAdapter implements FieldKitAdapterInterface
                 $actualValue = $actualValue ? 'true' : 'false';
             }
 
-            // Handle expected values based on operator
-            switch ($operator) {
-                case 'in':
-                case 'not_in':
-                    // For list operators, explode to array
-                    $expectedValues = explode(',', $rawExpectedValues);
-                    $expectedValues = array_map('trim', $expectedValues); // Remove whitespace
+            // Handle expected values based on operator; stop at the first unmet condition
+            $met = match ($operator) {
+                // For list operators, explode to array and remove whitespace
+                'in' => in_array($actualValue, array_map('trim', explode(',', $rawExpectedValues)), true),
+                'not_in' => ! in_array($actualValue, array_map('trim', explode(',', $rawExpectedValues)), true),
+                // For single value operators, use as string
+                'equals' => $actualValue === trim($rawExpectedValues),
+                'not_equals' => $actualValue !== trim($rawExpectedValues),
+                default => false, // Unknown operator
+            };
 
-                    if ($operator === 'in') {
-                        return in_array($actualValue, $expectedValues, true);
-                    } else {
-                        return ! in_array($actualValue, $expectedValues, true);
-                    }
-
-                case 'equals':
-                    // For single value operators, use as string
-                    $expectedValue = trim($rawExpectedValues);
-
-                    return $actualValue === $expectedValue;
-
-                case 'not_equals':
-                    // For single value operators, use as string
-                    $expectedValue = trim($rawExpectedValues);
-
-                    return $actualValue !== $expectedValue;
-
-                default:
-                    return false; // Unknown operator
+            if (! $met) {
+                return false;
             }
         }
 
-        /** @phpstan-ignore-next-line */
         return true; // All conditions met
     }
 
