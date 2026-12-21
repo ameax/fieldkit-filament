@@ -6,6 +6,10 @@ namespace Ameax\FieldkitFilament\Resources;
 
 use Ameax\FieldkitCore\Contracts\ContextProviderInterface;
 use Ameax\FieldkitCore\Models\FieldKitForm;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\CreateFieldKitForm;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\EditFieldKitForm;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\ListFieldKitForms;
+use Ameax\FieldkitFilament\Resources\FieldKitFormResource\RelationManagers\FieldDefinitionsRelationManager;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -160,16 +164,16 @@ class FieldKitFormResource extends Resource
     public static function getRelations(): array
     {
         return [
-            \Ameax\FieldkitFilament\Resources\FieldKitFormResource\RelationManagers\FieldDefinitionsRelationManager::class,
+            FieldDefinitionsRelationManager::class,
         ];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => \Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\ListFieldKitForms::route('/'),
-            'create' => \Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\CreateFieldKitForm::route('/create'),
-            'edit' => \Ameax\FieldkitFilament\Resources\FieldKitFormResource\Pages\EditFieldKitForm::route('/{record}/edit'),
+            'index' => ListFieldKitForms::route('/'),
+            'create' => CreateFieldKitForm::route('/create'),
+            'edit' => EditFieldKitForm::route('/{record}/edit'),
         ];
     }
 
